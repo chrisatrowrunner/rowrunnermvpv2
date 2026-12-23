@@ -23,6 +23,12 @@ export const VENUE: Venue = {
   seating: 'numbered',
 }
 
+/**
+ * DEMO ONLY: the seat shown when the link has no seat in it, standing in for a
+ * scanned QR code. Set to null for a real event so guests are asked instead.
+ */
+export const DEMO_SEAT: Seat | null = { section: 'G12', row: '10', seat: '19' }
+
 // ── Money ────────────────────────────────────────────────────
 export const CURRENCY: string = 'SAR'
 

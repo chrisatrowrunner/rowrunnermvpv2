@@ -1,21 +1,90 @@
-// SeatEntry.tsx — Screen 2 for numbered venues: the guest types the section,
-// row and seat printed on their ticket. Venues without numbered seats use the
+// SeatEntry.tsx — Screen 2 for numbered venues. The QR code already knows the
+// seat, so the guest just confirms it; "No" lets them type the section, row and
+// seat from their ticket instead. Venues without numbered seats use the
 // tappable map (ZonePicker.tsx) instead — switch with VENUE.seating in menu.ts.
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { useStore } from '../store/store'
 import { VENUE } from '../data/menu'
 import { seatLines } from '../lib/seat'
+import { cleanSeatPart, scannedSeat } from '../lib/scannedSeat'
 import { Icon } from '../components/Icon'
 import { AppHeader, RoundBtn, BottomDock, CTA } from '../components/ui'
-
-/** Tickets use short codes like "G12" / "10" — keep letters and digits only. */
-const clean = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5)
+import type { Seat } from '../types'
 
 export function SeatEntryScreen() {
   const s = useStore()
-  const [section, setSection] = useState(s.seat?.section ?? '')
-  const [row, setRow] = useState(s.seat?.row ?? '')
-  const [seat, setSeat] = useState(s.seat?.seat ?? '')
+  // a seat they already chose wins over the scanned one
+  const [known] = useState<Seat | null>(() => s.seat ?? scannedSeat())
+  const [typing, setTyping] = useState(!known)
+
+  if (known && !typing) {
+    return (
+      <ConfirmSeat
+        seat={known}
+        onYes={() => {
+          s.setSeat(known)
+          s.nav('menu')
+        }}
+        onNo={() => setTyping(true)}
+      />
+    )
+  }
+  return <TypeSeat onBack={() => (known ? setTyping(false) : s.nav('landing'))} />
+}
+
+function ConfirmSeat({ seat, onYes, onNo }: { seat: Seat; onYes: () => void; onNo: () => void }) {
+  const s = useStore()
+  return (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--offwhite)' }}>
+      <AppHeader>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <RoundBtn icon="back" label="Back" light onClick={() => s.nav('landing')} />
+          <div>
+            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Is this your seat?</h1>
+            <div style={{ fontSize: 12.5, fontWeight: 600, color: 'rgba(255,255,255,.65)' }}>{VENUE.place}</div>
+          </div>
+        </div>
+      </AppHeader>
+
+      <div className="rr-scroll" style={{ flex: 1, overflow: 'auto', padding: '20px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        <div style={{ background: '#fff', borderRadius: 22, padding: '26px 18px 22px', boxShadow: 'var(--shadow-card)', textAlign: 'center' }}>
+          <span style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(91,184,212,.16)', color: 'var(--ice-deep)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="pin" size={28} />
+          </span>
+          <div style={{ display: 'flex', marginTop: 18 }}>
+            {(
+              [
+                ['Section', seat.section],
+                ['Row', seat.row],
+                ['Seat', seat.seat],
+              ] as const
+            ).map(([label, value], i) => (
+              <div key={label} style={{ flex: 1, minWidth: 0, borderLeft: i ? '1px solid var(--line)' : 'none' }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>{label}</div>
+                <div style={{ fontSize: value.length > 3 ? 24 : 34, lineHeight: '42px', fontWeight: 800, color: 'var(--navy)', marginTop: 2 }}>{value}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p style={{ margin: '16px 8px 0', textAlign: 'center', fontSize: 14.5, lineHeight: 1.45, fontWeight: 600, color: 'var(--muted)' }}>
+          Your runner will bring your order here.
+        </p>
+      </div>
+
+      <BottomDock>
+        <CTA label="Yes, that's my seat" icon="check" onClick={onYes} />
+        <div style={{ height: 10 }} />
+        <CTA label="No, enter my seat" variant="outline" onClick={onNo} />
+      </BottomDock>
+    </div>
+  )
+}
+
+function TypeSeat({ onBack }: { onBack: () => void }) {
+  const s = useStore()
+  const [section, setSection] = useState('')
+  const [row, setRow] = useState('')
+  const [seat, setSeat] = useState('')
   const ready = !!(section && row && seat)
 
   const submit = (e?: FormEvent) => {
@@ -29,7 +98,7 @@ export function SeatEntryScreen() {
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--offwhite)' }}>
       <AppHeader>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <RoundBtn icon="back" label="Back" light onClick={() => s.nav('landing')} />
+          <RoundBtn icon="back" label="Back" light onClick={onBack} />
           <div>
             <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Where are you sitting?</h1>
             <div style={{ fontSize: 12.5, fontWeight: 600, color: 'rgba(255,255,255,.65)' }}>{VENUE.place}</div>
@@ -83,7 +152,7 @@ function Field({ label, value, onChange, placeholder }: { label: string; value: 
       <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--navy)' }}>{label}</span>
       <input
         value={value}
-        onChange={(e) => onChange(clean(e.target.value))}
+        onChange={(e) => onChange(cleanSeatPart(e.target.value))}
         placeholder={`e.g. ${placeholder}`}
         autoComplete="off"
         autoCapitalize="characters"
