@@ -84,10 +84,23 @@ export interface Restaurant {
   logo: string
 }
 
-export interface Venue {
+export interface Team {
   name: string
+  /** crest in public/assets */
+  logo: string
+}
+
+export interface Venue {
+  home: Team
+  away: Team
+  /** competition line, e.g. "Saudi Pro League · Round 19" */
   event: string
+  /** kickoff, in the venue's local time */
   date: string
+  /** stadium + city */
+  place: string
+  /** 'numbered' → type section/row/seat; 'zones' → tap the venue map */
+  seating: 'numbered' | 'zones'
 }
 
 /** A line in the cart. `uid` is unique per line; `sig` identifies identical configs for merging. */

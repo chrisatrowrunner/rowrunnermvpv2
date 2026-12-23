@@ -1,4 +1,4 @@
-// Menu.tsx — Screen 3: Pam's Grill menu, dietary filters, quick-add.
+// Menu.tsx — Screen 3: the restaurant's menu, dietary filters, quick-add.
 import { useState } from 'react'
 import { useStore } from '../store/store'
 import { MENU, SECTIONS, RESTAURANT, money, dietFor, etaRange } from '../data/menu'
@@ -243,9 +243,9 @@ export function MenuScreen() {
   )
 }
 
-/** Pam's Grill logo (round neon badge) — falls back to a "PG" monogram if it can't load. */
+/** Restaurant logo — falls back to its initials if there isn't one or it can't load. */
 function RestaurantLogo() {
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(!RESTAURANT.logo)
   const box = {
     width: 72,
     height: 72,
@@ -263,14 +263,14 @@ function RestaurantLogo() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'linear-gradient(135deg,#E8753A,#C95A24)',
+          background: 'linear-gradient(135deg,#0E3F5E,#072E48)',
           color: '#fff',
           fontSize: 24,
           fontWeight: 800,
           letterSpacing: 0.5,
         }}
       >
-        PG
+        {RESTAURANT.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}
       </div>
     )
   }

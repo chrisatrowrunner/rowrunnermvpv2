@@ -10,8 +10,8 @@ export const STEPS = [
 ] as const
 
 export const LOCS = [
-  `${RESTAURANT.name} · east gate`,
-  `${RESTAURANT.name} · east gate`,
+  `${RESTAURANT.name} · ${RESTAURANT.loc}`,
+  `${RESTAURANT.name} · ${RESTAURANT.loc}`,
   'On the way to your section',
   'At your seat',
 ]

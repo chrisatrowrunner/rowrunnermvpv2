@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { RESTAURANT, seatForZone, zoneById } from '../data/menu'
+import { FEES, RESTAURANT, VENUE, seatForZone, zoneById } from '../data/menu'
 import { submitOrder, fetchOrderStatus } from '../lib/orders'
 import { hasSupabase } from '../lib/supabase'
 import type {
@@ -63,9 +63,11 @@ export interface Store {
   openItem: (item: MenuItem) => void
   // where to deliver — picked on the venue map
   zone: Zone | null
-  /** the delivery destination for the picked zone (null until one is picked) */
+  /** the delivery destination (null until a zone is picked / a seat is typed) */
   seat: Seat | null
   setZone: (id: string) => void
+  /** numbered venues: the section/row/seat from the guest's ticket */
+  setSeat: (seat: Seat) => void
   // cart
   cart: CartLine[]
   addToCart: (line: NewLine) => void
@@ -107,7 +109,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<Screen>('landing')
   const [zoneId, setZoneId] = useState<string | null>(null)
   const zone = zoneById(zoneId)
-  const seat = zone ? seatForZone(zone) : null
+  const [typedSeat, setTypedSeat] = useState<Seat | null>(null)
+  const seat = VENUE.seating === 'zones' ? (zone ? seatForZone(zone) : null) : typedSeat
   const [cart, setCart] = useState<CartLine[]>([])
   const [currentItem, setCurrentItem] = useState<MenuItem | null>(null)
   const [orderNo, setOrderNo] = useState(4821)
@@ -266,9 +269,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const totals = (): Totals => {
     const subtotal = cart.reduce((s, l) => s + l.lineTotal, 0)
-    const service = subtotal * 0.105
-    const delivery = subtotal > 0 ? 2.0 : 0
-    const tax = subtotal * 0.07
+    const service = subtotal * FEES.serviceRate
+    const delivery = subtotal > 0 ? FEES.delivery : 0
+    const tax = subtotal * FEES.taxRate
     return { subtotal, service, delivery, tax, total: subtotal + service + delivery + tax }
   }
 
@@ -294,7 +297,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return
     }
     if (!seat) {
-      toast('Pick where you are on the map first')
+      toast('Tell us where you are first')
       go('zone')
       return
     }
@@ -327,11 +330,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
 
     // Send the order to the shared backend so the runner app picks it up.
-    // Single food truck for this pilot, so the runner always picks up there.
+    // One kitchen for this event, so the runner always picks up there.
     submitOrder({
       id,
-      venueId: import.meta.env.VITE_VENUE_ID || 'uri-mens-soccer',
-      eventId: import.meta.env.VITE_EVENT_ID || 'uri-lasalle-msoc',
+      venueId: import.meta.env.VITE_VENUE_ID || 'al-awwal-park',
+      eventId: import.meta.env.VITE_EVENT_ID || 'spl-2027-r19-nassr-riyadh',
       customerName: name,
       code,
       notes: orderNotes.trim(),
@@ -380,6 +383,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setActive(false)
     setOrderNotes('')
     setZoneId(null)
+    setTypedSeat(null)
     clearActive()
     hist.current = []
     setScreen('landing')
@@ -394,6 +398,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     zone,
     seat,
     setZone: setZoneId,
+    setSeat: setTypedSeat,
     cart,
     addToCart,
     quickAdd,

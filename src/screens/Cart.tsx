@@ -1,7 +1,7 @@
 // Cart.tsx — Screen 4: line items, live fee math, swipe-to-remove.
 import { useRef, useState } from 'react'
 import { useStore } from '../store/store'
-import { money } from '../data/menu'
+import { FEES, money } from '../data/menu'
 import { seatLines } from '../lib/seat'
 import { Icon } from '../components/Icon'
 import { AppHeader, RoundBtn, SeatPill, FoodTile, QtyStepper, BottomDock, CTA } from '../components/ui'
@@ -50,7 +50,7 @@ export function CartScreen() {
               Delivering to
             </div>
             <div style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--navy)', marginTop: 2 }}>
-              {s.seat ? seatLines(s.seat).text : 'Pick your area on the map'}
+              {s.seat ? seatLines(s.seat).text : 'Add your seat'}
             </div>
           </div>
         </div>
@@ -85,9 +85,9 @@ export function CartScreen() {
               {(
                 [
                   ['Subtotal', t.subtotal],
-                  ['Service fee (10.5%)', t.service],
+                  [`Service fee (${+(FEES.serviceRate * 100).toFixed(2)}%)`, t.service],
                   ['Delivery fee', t.delivery],
-                  ['Taxes', t.tax],
+                  ...(FEES.taxRate ? ([['Taxes', t.tax]] as const) : []),
                 ] as const
               ).map(([k, v]) => (
                 <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', fontSize: 14.5, fontWeight: 600, color: 'var(--muted)' }}>
@@ -100,6 +100,9 @@ export function CartScreen() {
                 <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--navy)' }}>Total</span>
                 <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--navy)' }}>{money(t.total)}</span>
               </div>
+              {FEES.taxNote && (
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--faint)', marginTop: 6 }}>{FEES.taxNote}</div>
+              )}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 14, color: 'var(--faint)', fontSize: 12.5, fontWeight: 600 }}>
               <Icon name="info" size={14} /> Swipe an item left to remove it
@@ -110,7 +113,7 @@ export function CartScreen() {
 
       {!empty && (
         <BottomDock>
-          <CTA label="Proceed to Checkout" sub={`· ${money(t.total)}`} icon="arrowR" onClick={() => s.nav('checkout')} />
+          <CTA label="Checkout" sub={`· ${money(t.total)}`} icon="arrowR" onClick={() => s.nav('checkout')} />
         </BottomDock>
       )}
     </div>

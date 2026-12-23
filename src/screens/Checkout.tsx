@@ -1,7 +1,7 @@
 // Checkout.tsx — Screen 5: order summary, tip, payment.
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useStore } from '../store/store'
-import { money } from '../data/menu'
+import { CURRENCY, money } from '../data/menu'
 import { Icon } from '../components/Icon'
 import { AppHeader, RoundBtn, BottomDock, CTA } from '../components/ui'
 import { StripeCheckout } from '../components/StripeCheckout'
@@ -107,7 +107,7 @@ export function CheckoutScreen() {
           </div>
           {tipSel === 'custom' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, background: 'var(--offwhite)', borderRadius: 12, padding: '0 14px', height: 48 }}>
-              <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--navy)' }}>$</span>
+              <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--navy)' }}>{CURRENCY}</span>
               <input
                 value={customTip}
                 onChange={(e) => setCustomTip(e.target.value.replace(/[^0-9.]/g, ''))}
@@ -166,7 +166,7 @@ export function CheckoutScreen() {
           ) : (
             <div>
               <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--muted)', marginBottom: 12 }}>
-                Demo mode — no live payments configured. You can place the order directly.
+                Demo event. No card needed and nothing is charged.
               </div>
               <CTA label="Place order (demo)" icon="check" disabled={!canPay} onClick={() => s.placeOrder()} />
             </div>

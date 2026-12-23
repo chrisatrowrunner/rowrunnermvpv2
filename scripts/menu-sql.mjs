@@ -11,7 +11,14 @@ import { transformSync } from 'esbuild'
 
 const src = readFileSync(new URL('../src/data/menu.ts', import.meta.url), 'utf8')
 const { code } = transformSync(src, { loader: 'ts', format: 'esm' })
-const { MENU } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'))
+const { MENU, LIVE_PAYMENTS } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'))
+
+// This SQL REPLACES the live price list (which is charged in USD). Refuse for demo
+// events, or it would delete the real menu and charge SAR amounts as dollars.
+if (!LIVE_PAYMENTS) {
+  console.error('menu:sql: this event is demo-only (not USD). No SQL generated.')
+  process.exit(1)
+}
 
 const cents = (dollars) => Math.round(dollars * 100)
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`

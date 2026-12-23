@@ -1,8 +1,11 @@
-// Venue + menu data for the URI men's soccer pilot (URI vs. La Salle).
+// Venue + menu data for the Al Nassr vs. Al Riyadh DEMO event.
 //
-// One food truck (Pam's Grill), zone-based seating (the bleachers and standing
-// areas aren't numbered). The multi-vendor NYC Tech Week version lives on the
-// `nyc-tech-week` git branch.
+// SAMPLE EVENT: neither club, the stadium nor its caterers have supplied any of
+// this. The fixture is the published one; the menu, prices and fees are ours
+// (see the notes below) and must be replaced before taking a real order.
+//
+// Earlier versions: URI vs. La Salle (Pam's Grill, zone map, live payments) is
+// on branch `uri-soccer` / tag `uri-soccer-v1`; NYC Tech Week is `nyc-tech-week`.
 //
 // In production this would be fetched from Supabase (per-venue menu tables).
 // The shape mirrors a denormalized API response so swapping the source is a
@@ -10,13 +13,32 @@
 import type { MenuItem, Restaurant, Seat, TintKey, Venue, Zone } from '../types'
 
 export const VENUE: Venue = {
-  name: 'URI vs. La Salle',
-  event: "Men's Soccer · URI Soccer Complex",
-  date: '',
+  home: { name: 'Al Nassr', logo: '/assets/al-nassr-logo.svg' },
+  away: { name: 'Al Riyadh', logo: '/assets/al-riyadh-logo.png' },
+  event: 'Saudi Pro League · Round 19',
+  // Listed as 15:05 UTC (FotMob, Sofascore; checked 2026-12-22) = 18:05 in
+  // Riyadh (UTC+3, no daylight saving). Re-check: the league moves kickoffs.
+  date: 'Fri, Jan 15, 2027 · 6:05 PM Saudi time',
+  place: 'Al-Awwal Park, Riyadh',
+  seating: 'numbered',
 }
 
-// ── Zones on the URI Soccer Complex map ─────────────────────
-// Zone A is the south bleachers (split into A0–A4); B/C/D are standing areas.
+// ── Money ────────────────────────────────────────────────────
+export const CURRENCY: string = 'SAR'
+
+// The payment function charges US DOLLARS and routes the food money to Pam's
+// Grill, so live checkout is only allowed for USD events. Any other currency
+// runs the demo checkout: no card is asked for and nothing is charged.
+export const LIVE_PAYMENTS = CURRENCY === 'USD'
+
+/** Placeholder fees. Saudi menu prices are shown with 15% VAT already in them. */
+export const FEES = { serviceRate: 0.105, delivery: 7.5, taxRate: 0, taxNote: 'Prices include 15% VAT' }
+
+export const money = (n: number): string => `${CURRENCY} ${n.toFixed(2)}`
+
+// ── Zone map (not used by this event) ────────────────────────
+// Kept for unnumbered venues: set VENUE.seating to 'zones' to bring the map
+// (screens/ZonePicker.tsx) back. These are the URI Soccer Complex's zones.
 export const ZONES: Zone[] = [
   { id: 'A0', label: 'Section A0', detail: 'South bleachers', kind: 'bleacher' },
   { id: 'A1', label: 'Section A1', detail: 'South bleachers', kind: 'bleacher' },
@@ -37,12 +59,11 @@ export function seatForZone(z: Zone): Seat {
 
 // ── The one restaurant ───────────────────────────────────────
 export const RESTAURANT: Restaurant = {
-  id: 'pams-grill',
-  name: "Pam's Grill",
-  loc: 'Food truck · East gate, Tootell Rd',
-  blurb: 'American grill · Food truck at the east gate',
-  // 256px JPEG (37 KB) — a "PG" monogram shows if it ever fails to load.
-  logo: '/assets/pams-grill-logo.jpg',
+  id: 'al-awwal-park-kitchen',
+  name: 'Stadium Kitchen',
+  loc: 'Main concourse',
+  blurb: 'Al-Awwal Park · Sample menu',
+  logo: '', // no logo → monogram
 }
 
 // soft tinted tiles behind each emoji (cohesive, brand-adjacent pastels)
@@ -57,23 +78,11 @@ export const TINTS: Record<TintKey, string> = {
   slate: 'linear-gradient(135deg,#E9EEF3,#D7E0E9)',
 }
 
-// Pam's Grill's real menu (from the menu sheet at the truck). Prices are the
-// sheet's; the sheet lists no options/add-ons, so none are invented here —
-// the only choice is which drink. Descriptions are ours (the sheet has none).
-//
-// PRICES ARE CHARGED FROM SUPABASE `menu_prices`, not from here. After editing
-// this list, regenerate the SQL (`npm run menu:sql > supabase/menu-prices.sql`),
-// run it in Supabase, THEN deploy — an item missing from menu_prices fails at
-// checkout with "Unknown item".
-export const SECTIONS = [
-  "Pam's Specialties",
-  'Burgers & Dogs',
-  'Chicken',
-  'Bites & Apps',
-  'Sides',
-  'Sweets & Snacks',
-  'Drinks',
-] as const
+// SAMPLE MENU. No food menu or price list is published for Al-Awwal Park. The
+// range follows what guides describe at Saudi grounds (shawarma, burgers,
+// sambousek, kabsa, mutabbaq, Arabic coffee, soft drinks). Items, descriptions
+// and SAR prices are estimates — replace with the caterer's own list.
+export const SECTIONS = ['Shawarma & Wraps', 'Burgers', 'Saudi Favourites', 'Sides & Snacks', 'Sweets', 'Drinks'] as const
 
 const item = (
   id: string,
@@ -87,55 +96,51 @@ const item = (
   extra: Partial<MenuItem> = {},
 ): MenuItem => ({ id, section, name, price, emoji, tint, etaMin, desc, tag: null, options: null, addons: [], ...extra })
 
+const choice = (label: string, names: string[]): Partial<MenuItem> => ({
+  options: { label, required: true, choices: names.map((name) => ({ name, d: 0 })) },
+})
+
 export const MENU: MenuItem[] = [
-  // ── Pam's Specialties
-  item('specialty-burger', "Pam's Specialties", "Pam's Specialty Burger", 11, '🍔', 'rose', 14,
-    "Pam's signature burger, served on two glazed donuts.", { tag: "Pam's specialty" }),
-  item('lobster-rangoon', "Pam's Specialties", 'Lobster Rangoon', 15, '🦞', 'peach', 10,
-    'Crispy lobster rangoon, served with sweet chili sauce.'),
-  item('stuffies', "Pam's Specialties", 'Homemade Stuffies', 6, '🐚', 'sky', 8,
-    'Homemade Rhode Island stuffed quahogs.'),
-  // ── Burgers & Dogs
-  item('cheeseburger', 'Burgers & Dogs', 'Cheeseburger', 8, '🍔', 'butter', 12, 'A classic cheeseburger.'),
-  item('hamburger', 'Burgers & Dogs', 'Hamburger', 7, '🍔', 'butter', 12, 'A classic hamburger.'),
-  item('hot-dog', 'Burgers & Dogs', 'Hot Dog', 6, '🌭', 'rose', 6, 'A classic hot dog.'),
-  item('hot-wieners', 'Burgers & Dogs', 'Hot Wieners', 5, '🌭', 'rose', 6, 'Rhode Island–style hot wieners.'),
-  item('sausage-peppers-onions', 'Burgers & Dogs', 'Sausage, Peppers & Onions', 15, '🫑', 'mint', 12,
-    'Sausage with grilled peppers and onions.'),
-  // ── Chicken
-  item('chicken-tenders', 'Chicken', 'Chicken Tenders', 9, '🍗', 'peach', 10, 'Crispy fried chicken tenders.'),
-  item('chicken-wings', 'Chicken', 'Chicken Wings', 10, '🍖', 'peach', 12, 'Crispy fried chicken wings.'),
-  item('buffalo-chicken-balls', 'Chicken', 'Buffalo Chicken Balls', 15, '🧆', 'rose', 10, 'Fried buffalo chicken bites.'),
-  // ── Bites & Apps
-  item('beef-empanadas', 'Bites & Apps', 'Beef Empanadas', 12, '🥟', 'butter', 10, 'Golden fried beef empanadas.'),
-  item('mac-cheese-bites', 'Bites & Apps', 'Mac & Cheese Bites', 10, '🧀', 'butter', 9, 'Fried mac & cheese bites.'),
-  item('fried-ravioli', 'Bites & Apps', 'Fried Ravioli', 13, '🍝', 'rose', 10, 'Crispy fried ravioli.'),
-  item('rice-balls', 'Bites & Apps', 'Rice Balls', 12, '🍙', 'slate', 10, 'Fried rice balls.'),
-  item('jalapeno-poppers', 'Bites & Apps', 'Jalapeño Poppers', 9, '🌶️', 'mint', 9, 'Fried cheese-stuffed jalapeño poppers.'),
-  item('mozzarella-sticks', 'Bites & Apps', 'Mozzarella Sticks', 10, '🧀', 'butter', 9, 'Breaded, fried mozzarella sticks.'),
-  item('broccoli-cheese-bites', 'Bites & Apps', 'Broccoli & Cheese Bites', 9, '🥦', 'mint', 9, 'Fried broccoli & cheese bites.'),
-  item('zucchini-sticks', 'Bites & Apps', 'Zucchini Sticks', 9, '🥒', 'mint', 9, 'Breaded, fried zucchini sticks.'),
-  // ── Sides
-  item('fries', 'Sides', 'Fries', 6, '🍟', 'butter', 8, 'Crispy golden fries.'),
-  item('potato-tots', 'Sides', 'Potato Tots', 9, '🥔', 'butter', 8, 'Crispy potato tots.'),
-  item('onion-rings', 'Sides', 'Onion Rings', 9, '🧅', 'butter', 9, 'Crispy fried onion rings.'),
-  // ── Sweets & Snacks
-  item('doughboy', 'Sweets & Snacks', 'Large Doughboy', 10, '🍩', 'peach', 9, 'Rhode Island fried dough.'),
-  item('ice-cream', 'Sweets & Snacks', 'Novelty Ice Cream', 5, '🍦', 'sky', 3, 'A frozen novelty ice cream treat.'),
-  item('chips', 'Sweets & Snacks', 'Chips', 2, '🥔', 'butter', 3, 'A bag of chips.'),
+  // ── Shawarma & Wraps
+  item('sa-chicken-shawarma', 'Shawarma & Wraps', 'Chicken Shawarma', 18, '🌯', 'butter', 8,
+    'Spiced chicken, garlic sauce and pickles in warm flatbread.', choice('Choose your spice', ['Regular', 'Spicy'])),
+  item('sa-beef-shawarma', 'Shawarma & Wraps', 'Beef Shawarma', 20, '🌯', 'rose', 8,
+    'Sliced beef, tahini, onion and parsley in warm flatbread.', choice('Choose your spice', ['Regular', 'Spicy'])),
+  item('sa-shawarma-plate', 'Shawarma & Wraps', 'Chicken Shawarma Plate', 32, '🍽️', 'peach', 10,
+    'Cut shawarma with fries, garlic sauce and pickles.'),
+  item('sa-falafel-wrap', 'Shawarma & Wraps', 'Falafel Wrap', 15, '🧆', 'mint', 8,
+    'Crisp falafel, salad and tahini in warm flatbread.'),
+  // ── Burgers
+  item('sa-beef-burger', 'Burgers', 'Classic Beef Burger', 28, '🍔', 'butter', 12,
+    'Grilled beef patty with lettuce, tomato and house sauce.'),
+  item('sa-cheeseburger', 'Burgers', 'Cheeseburger', 30, '🍔', 'butter', 12, 'Our beef burger with melted cheese.'),
+  item('sa-chicken-burger', 'Burgers', 'Crispy Chicken Burger', 28, '🍗', 'peach', 12,
+    'Crispy fried chicken with slaw and mayo.', choice('Choose your spice', ['Regular', 'Spicy'])),
+  // ── Saudi Favourites
+  item('sa-kabsa-box', 'Saudi Favourites', 'Chicken Kabsa Box', 35, '🍛', 'peach', 10,
+    'Spiced long-grain rice with roast chicken, boxed for your seat.'),
+  item('sa-beef-sambousek', 'Saudi Favourites', 'Beef Sambousek', 15, '🥟', 'butter', 7,
+    'Three crisp pastries filled with spiced minced beef.'),
+  item('sa-cheese-sambousek', 'Saudi Favourites', 'Cheese Sambousek', 14, '🥟', 'butter', 7,
+    'Three crisp pastries filled with cheese.'),
+  item('sa-mutabbaq', 'Saudi Favourites', 'Beef Mutabbaq', 22, '🫓', 'rose', 10,
+    'Thin folded pastry stuffed with minced beef, egg and onion.'),
+  // ── Sides & Snacks
+  item('sa-fries', 'Sides & Snacks', 'Fries', 12, '🍟', 'butter', 7, 'Crispy golden fries.'),
+  item('sa-popcorn', 'Sides & Snacks', 'Popcorn', 14, '🍿', 'sky', 4, 'Freshly popped, lightly salted.'),
+  // ── Sweets
+  item('sa-luqaimat', 'Sweets', 'Luqaimat', 18, '🍯', 'peach', 8, 'Hot golden dumplings with date syrup.'),
+  item('sa-baklava', 'Sweets', 'Baklava', 18, '🍮', 'butter', 4, 'Layered pastry with nuts and syrup. Contains nuts.'),
   // ── Drinks
-  item('drink', 'Drinks', 'Drink', 3, '🥤', 'sky', 3, 'Coke, Diet Coke, Sprite, Water, or Gatorade.', {
-    options: {
-      label: 'Choose your drink',
-      required: true,
-      choices: ['Coke', 'Diet Coke', 'Sprite', 'Water', 'Gatorade'].map((name) => ({ name, d: 0 })),
-    },
-  }),
+  item('sa-arabic-coffee', 'Drinks', 'Arabic Coffee', 10, '☕', 'butter', 4, 'Light-roast coffee with cardamom.'),
+  item('sa-karak', 'Drinks', 'Karak Tea', 8, '🫖', 'peach', 4, 'Strong tea with milk and cardamom.'),
+  item('sa-soft-drink', 'Drinks', 'Soft Drink', 8, '🥤', 'sky', 3, 'An ice-cold can.',
+    choice('Choose your drink', ['Cola', 'Diet Cola', 'Lemon-Lime', 'Orange'])),
+  item('sa-laban', 'Drinks', 'Laban', 6, '🥛', 'slate', 3, 'Chilled drinking yogurt.'),
+  item('sa-water', 'Drinks', 'Water', 3, '💧', 'sky', 3, 'A chilled bottle of water.'),
 ]
 
 export const ALLERGENS = ['Gluten Free', 'Nut Free', 'Dairy Free', 'Vegetarian', 'Vegan']
-
-export const money = (n: number): string => '$' + n.toFixed(2)
 
 /** "~7–12 min" across the menu, for the restaurant header. */
 export function etaRange(): string {
@@ -144,18 +149,21 @@ export function etaRange(): string {
 }
 
 // ── Dietary tags (drives the dietary filter) ─────────────────
-// CONSERVATIVE PLACEHOLDERS — confirm with Pam's Grill. Only obvious cases are
-// tagged: no-meat items as Vegetarian, and only packaged drinks as GF / dairy-
-// free / vegan (fryer oil is shared with seafood and meat; batter has gluten).
-// Nothing is tagged Nut Free until Pam confirms it. Rice balls and fried
-// ravioli are left untagged because their fillings vary (often meat).
-const VEGETARIAN = [
-  'fries', 'potato-tots', 'onion-rings', 'zucchini-sticks', 'mozzarella-sticks', 'jalapeno-poppers',
-  'broccoli-cheese-bites', 'mac-cheese-bites', 'doughboy', 'ice-cream', 'chips',
-]
+// CONSERVATIVE PLACEHOLDERS — only obvious cases are tagged, and nothing is
+// tagged Nut Free. Confirm every tag with the caterer before real use.
+const PLAIN_DRINK = ['Gluten Free', 'Dairy Free', 'Vegetarian', 'Vegan']
 const DIET: Record<string, string[]> = {
-  ...Object.fromEntries(VEGETARIAN.map((id) => [id, ['Vegetarian']])),
-  drink: ['Gluten Free', 'Dairy Free', 'Vegetarian', 'Vegan'],
+  'sa-falafel-wrap': ['Vegetarian'],
+  'sa-cheese-sambousek': ['Vegetarian'],
+  'sa-fries': ['Vegetarian'],
+  'sa-popcorn': ['Vegetarian'],
+  'sa-luqaimat': ['Vegetarian'],
+  'sa-baklava': ['Vegetarian'],
+  'sa-karak': ['Vegetarian'],
+  'sa-laban': ['Vegetarian'],
+  'sa-arabic-coffee': PLAIN_DRINK,
+  'sa-soft-drink': PLAIN_DRINK,
+  'sa-water': PLAIN_DRINK,
 }
 
 export function dietFor(id: string): string[] {

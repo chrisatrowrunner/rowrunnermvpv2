@@ -3,6 +3,8 @@ import { StoreProvider, useStore } from './store/store'
 import { Icon } from './components/Icon'
 import { LandingScreen } from './screens/Landing'
 import { ZonePickerScreen } from './screens/ZonePicker'
+import { SeatEntryScreen } from './screens/SeatEntry'
+import { VENUE } from './data/menu'
 import { MenuScreen } from './screens/Menu'
 import { ItemScreen } from './screens/ItemDetail'
 import { CartScreen } from './screens/Cart'
@@ -11,16 +13,19 @@ import { ConfirmScreen } from './screens/Confirm'
 import { TrackScreen } from './screens/Track'
 import { DoneScreen } from './screens/Done'
 
+// Screen 2 depends on the venue: typed seat numbers, or the tappable zone map.
+const WhereScreen = VENUE.seating === 'zones' ? ZonePickerScreen : SeatEntryScreen
+
 function Router() {
   const s = useStore()
   switch (s.screen) {
     case 'landing':
       return <LandingScreen />
     case 'zone':
-      return <ZonePickerScreen />
+      return <WhereScreen />
     case 'menu':
-      // the menu needs a delivery zone; send guests to the map if they skipped it
-      return s.zone ? <MenuScreen /> : <ZonePickerScreen />
+      // the menu needs a delivery spot; send guests back if they skipped it
+      return s.seat ? <MenuScreen /> : <WhereScreen />
     case 'item':
       // currentItem is always set before navigating to 'item'; fall back to menu.
       return s.currentItem ? <ItemScreen item={s.currentItem} /> : <MenuScreen />

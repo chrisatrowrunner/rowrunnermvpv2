@@ -4,6 +4,13 @@ _Last updated 2026-11-13. Written for a fresh Claude session with no prior conte
 Everything here was checked against the code, git history, GitHub and the live
 Supabase database on that date — not just recalled._
 
+> **Branch `al-nassr-demo` (2026-12-22):** on this branch the event is a DEMO, Al Nassr vs.
+> Al Riyadh (Al-Awwal Park, Jan 15 2027, 6:05 PM Riyadh), with numbered seats, a sample
+> SAR menu and demo checkout (no card, no charge). The URI version described below is on
+> `uri-soccer` / tag `uri-soccer-v1` in fan, runner, KDS and print. The zone map is kept in
+> `src/screens/ZonePicker.tsx`; set `VENUE.seating` to `'zones'` in `menu.ts` to use it.
+> Do NOT run menu SQL for this event: it would replace Pam's live prices.
+
 ---
 
 ## 1. Project summary

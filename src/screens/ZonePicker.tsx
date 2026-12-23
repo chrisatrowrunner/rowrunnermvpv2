@@ -1,4 +1,6 @@
-// ZonePicker.tsx — Screen 2: the guest taps where they are on the venue map.
+// ZonePicker.tsx — Screen 2 for unnumbered venues: tap where you are on the map.
+// NOT USED by the current event (numbered seats → SeatEntry.tsx). Kept for later:
+// set VENUE.seating to 'zones' in data/menu.ts to bring it back.
 //
 // The URI Soccer Complex's seats aren't numbered, so the delivery destination
 // is a zone: the south bleachers (A0–A4) or a standing area (B north sideline,

@@ -4,8 +4,10 @@
 // created server-side by the create-payment-intent Netlify function, which
 // totals the order from Supabase prices — the client never sends an amount.
 import { loadStripe, type Stripe } from '@stripe/stripe-js'
+import { LIVE_PAYMENTS } from '../data/menu'
 
-const PK = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string | undefined
+// Non-USD events never offer card payment, even if a key is set (see LIVE_PAYMENTS).
+const PK = LIVE_PAYMENTS ? (import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string | undefined) : undefined
 
 /** True when a Stripe publishable key is configured (else checkout falls back). */
 export const hasStripe = !!PK
